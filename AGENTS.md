@@ -23,21 +23,24 @@ layout and the same settings wherever the platform does not force a change.
   `%APPDATA%\mpv`. Deploying means running `git -C %APPDATA%\mpv pull origin main`
   after a PR merges. Never edit the live tree without a PR. It must stay
   a clean clone.
-- Two scripts are vendored and must stay byte-identical with their source
-  repos (verify with `fc /b` or `git diff --no-index` after every sync):
+- Two scripts are vendored from their source repos and are verified against
+  them after every sync (with `fc /b` or `git diff --no-index`):
   - `scripts/thumbfast.lua`, synced from
-    https://github.com/MrGameVlogger/thumbfast-jellyfin releases
+    https://github.com/MrGameVlogger/thumbfast-jellyfin releases. Carries one
+    Windows-only patch and is exempt from byte identity. See "thumbfast.lua
+    diverges from upstream for Windows ffmpeg discovery" below.
   - `scripts/trickplay-jf-osc.lua`, synced from
-    https://github.com/MrGameVlogger/jf-mpv-osc `main`
+    https://github.com/MrGameVlogger/jf-mpv-osc `main`. Byte-identical.
 - Sync procedure for either: copy the file, verify it is identical to the
   source repo, open a PR here, merge, then run `git -C %APPDATA%\mpv pull`.
   Update the version pin and notes in this file in the same PR.
 - Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`,
-  `script-opts/ytdl_hook.conf` and `script-opts/jellyfin.conf.example` also
-  lives in the macOS repo and must match it byte for byte. A change to any of
-  them belongs in both repos as a matched pair of PRs. Those six are
-  Windows-specific and diverge on purpose.
-- All changes go through PRs, even docs (see the fork's PR workflow).
+  `script-opts/ytdl_hook.conf`, `script-opts/jellyfin.conf.example` and
+  `scripts/thumbfast.lua` also lives in the macOS repo and must match it byte
+  for byte. A change to any of them belongs in both repos as a matched pair of
+  PRs. Those six are Windows-specific and diverge on purpose, and
+  `scripts/thumbfast.lua` carries the Windows ffmpeg lookup patch.
+- All changes go through PRs, even docs.
 
 ## Configuration philosophy
 - Do NOT remove or change settings without asking, even if they appear unused.
@@ -47,14 +50,25 @@ layout and the same settings wherever the platform does not force a change.
 
 ## Known issues and quirks
 
-### thumbfast ffmpeg discovery only searches macOS paths
-- `find_ffmpeg()` in `scripts/thumbfast.lua` hardcodes
-  `/opt/homebrew/bin/ffmpeg`, `/usr/local/bin/ffmpeg` and `/usr/bin/ffmpeg`,
-  then falls back to `ffmpeg` on PATH. On Windows the fallback is what runs,
-  so ffmpeg must be on PATH (`winget install Gyan.FFmpeg` puts it there).
-- Do not patch `scripts/thumbfast.lua` here to add Windows paths. It must stay
-  byte-identical with upstream. The fix belongs in
-  https://github.com/MrGameVlogger/thumbfast-jellyfin, then sync down.
+### thumbfast.lua diverges from upstream for Windows ffmpeg discovery
+- Upstream `find_ffmpeg()` in
+  https://github.com/MrGameVlogger/thumbfast-jellyfin searches only the macOS
+  Homebrew paths (`/opt/homebrew/bin/ffmpeg`, `/usr/local/bin/ffmpeg`,
+  `/usr/bin/ffmpeg`) and then falls back to `ffmpeg` on PATH.
+- The copy in this repo adds the common Windows install locations, built from
+  environment variables so no username is hardcoded:
+  `%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe`,
+  `%USERPROFILE%\scoop\shims\ffmpeg.exe`,
+  `%ProgramData%\chocolatey\bin\ffmpeg.exe`,
+  `%ProgramFiles%\ffmpeg\bin\ffmpeg.exe`, and `C:\ffmpeg\bin\ffmpeg.exe`.
+  PATH remains the fallback, so nothing regresses if none of them exist.
+- This is the only divergence from upstream, and the block is marked
+  `WIN-DIVERGENCE` in the file so it is easy to find and re-apply. Every sync
+  from upstream must carry it forward.
+- The proper home for the fix is upstream, so the divergence can be dropped.
+  Until that lands, treat `scripts/thumbfast.lua` as exempt from the
+  byte-identity rule above. `backup/thumbfast-upstream.lua` is po5's file and
+  is unaffected.
 - `curl` is not a dependency to install. Windows 10 1803 and later ship
   `curl.exe` in `C:\Windows\System32`, which is on PATH.
 
@@ -75,8 +89,9 @@ layout and the same settings wherever the platform does not force a change.
 - The `[HDR]` profile sets `target-colorspace-hint=yes`, which hands HDR metadata
   to the Windows compositor on the `d3d11` and `winvk` contexts. Windows HDR
   being off means mpv tone-maps HDR to SDR instead of passing it through.
-- `target-peak=1000` is a working value for the MiniLED panel, not a measured
-  one. See "Tuning target-peak" in the README before changing it.
+- `target-peak=auto` reads the panel's real peak from the Windows compositor.
+  The MiniLED panel has not been measured, so there is no pinned value. Pin an
+  explicit nit value once it is. See "Tuning target-peak" in the README.
 
 ### OneDrive may redirect Pictures
 - `screenshot-dir="~/Pictures/mpv"` resolves under OneDrive if OneDrive manages
@@ -189,7 +204,8 @@ layout and the same settings wherever the platform does not force a change.
 #### [HDR]
 - Triggers when content has PQ or HLG gamma (HDR content).
 - Uses bt.2446a tone mapping (fallback if display can't handle HDR natively).
-- `target-peak=1000` is tuned for the MiniLED panel. Retune before changing.
+- `target-peak=auto` reads the panel's real peak from the Windows compositor.
+  Pin an explicit nit value once the panel is measured.
 - `target-colorspace-hint=yes` signals HDR passthrough to the Windows compositor.
 
 #### [4K]
@@ -259,12 +275,14 @@ parts (Material icon data Apache-2.0, mpv `osc.lua` base terms, see its repo
 - Fork of https://github.com/po5/thumbfast with Jellyfin Trickplay support.
   It fetches server-side thumbnails for Jellyfin streams instead of spawning
   a subprocess, and falls back to the normal thumbfast subprocess otherwise.
-- Requires `curl` (built into Windows 10 1803 and later) and `ffmpeg` on PATH.
-  See "thumbfast ffmpeg discovery only searches macOS paths" above.
+- Requires `curl` (built into Windows 10 1803 and later) and `ffmpeg`, found
+  either at a known install location or on PATH. See "thumbfast.lua diverges
+  from upstream for Windows ffmpeg discovery" above.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
 - Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.2.1),
-  kept byte-identical with its `thumbfast-jellyfin.lua`.
+  based on its `thumbfast-jellyfin.lua`. Not byte-identical: it carries the
+  Windows ffmpeg lookup patch described above.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua
@@ -332,7 +350,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 
 ### Key commands for debugging
 - `i` shows the stats overlay once, `I` toggles it. Shows dropped frames, sync, codec info, and the `Display:` line with output luminance in cd/m²
-- `?` shows the key bindings page
+- `?` shows the Active Key Bindings page (stats page 4)
 - `n` toggles deband
 - `j` or `J` cycles subtitles
 - `#` cycles audio tracks
@@ -348,7 +366,7 @@ not from the copy in this repo, which only adds the four custom bindings.
 - `k` toggles sub-ass-override (force or no)
 
 ## Version history
-- 2026-12-16: initial Windows 11 port of the macOS config at mpv 0.42.0. Direct3D 11 replaces MoltenVK Vulkan, WASAPI replaces CoreAudio, target-peak retuned to 1000 nits for the MiniLED panel.
+- 2026-12-16: initial Windows 11 port of the macOS config at mpv 0.42.0. Direct3D 11 replaces MoltenVK Vulkan, WASAPI replaces CoreAudio, target-peak left at auto to read the unmeasured MiniLED panel's peak from the compositor.
 
 ## Credits and inspiration
 - https://github.com/MrGameVlogger/mpv-config, the macOS configuration this port follows

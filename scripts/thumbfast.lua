@@ -81,9 +81,25 @@ local trickplay = {
 local CURL = "curl"
 local FFMPEG = "ffmpeg"
 
--- Find ffmpeg at startup (macOS Homebrew or system)
+-- Find ffmpeg at startup. Common install locations per platform, then PATH.
+-- WIN-DIVERGENCE from upstream thumbfast-jellyfin, which searches only the
+-- macOS Homebrew paths and relies on PATH elsewhere. Re-apply on every sync.
+-- See AGENTS.md, "thumbfast.lua diverges from upstream for Windows ffmpeg
+-- discovery". No username is hardcoded: Windows candidates come from env vars.
 local function find_ffmpeg()
     local paths = {"/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"}
+    if mp.get_property("platform") == "windows" then
+        local function add(base, suffix)
+            if base and base ~= "" then
+                table.insert(paths, base .. suffix)
+            end
+        end
+        add(os.getenv("LOCALAPPDATA"), "\\Microsoft\\WinGet\\Links\\ffmpeg.exe")
+        add(os.getenv("USERPROFILE"), "\\scoop\\shims\\ffmpeg.exe")
+        add(os.getenv("ProgramData"), "\\chocolatey\\bin\\ffmpeg.exe")
+        add(os.getenv("ProgramFiles"), "\\ffmpeg\\bin\\ffmpeg.exe")
+        table.insert(paths, "C:\\ffmpeg\\bin\\ffmpeg.exe")
+    end
     for _, p in ipairs(paths) do
         local f = io.open(p, "r")
         if f then f:close(); return p end
