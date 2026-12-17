@@ -9,9 +9,13 @@ My personal [mpv](https://mpv.io/) configuration for Windows 11, optimized for a
 
 ## Hardware
 
-- **GPU.** NVIDIA RTX
-- **Display.** MiniLED panel with HDR
+- **CPU.** Intel Core i5-10400
+- **RAM.** 32 GB
+- **GPU.** NVIDIA GeForce GTX 1660 SUPER. Turing: hardware decode for H.264, HEVC 8/10-bit and VP9, but no AV1 decoder (the `ytdl-format` line already avoids AV1 for that reason)
+- **Display.** Hisense MiniLED panel, 3840x2160 at 60 Hz, 8-bit+FRC, HDR10
 - **OS.** Windows 11 with Direct3D 11
+
+Verified on this machine: HDR10 passthrough works — mpv requests a 10-bit PQ/BT.2020 swapchain through `target-colorspace-hint` and Windows 11 hands it over. The panel runs at 60 Hz, so 24 fps content plays at a 2.5:1 cadence with some judder (see `video-sync` below).
 
 ## Why this setup
 
@@ -36,7 +40,7 @@ I watch everything through Jellyfin, so the setup is optimized for streaming.
 
 ### 3. High-quality rendering
 
-An RTX GPU has plenty of headroom, so I run shaders that fix specific artifacts.
+The GTX 1660 SUPER keeps up with these shaders for 24 fps content at 4K output, so I run stacks that fix specific artifacts. For high-frame-rate sources, `Ctrl+g` cycles the manual stacks and its third state turns all manual shaders off.
 
 - **RAVU upscaling** for arbitrary ratios (720p to 4K), with less ringing than NNEDI3
 - **ArtCNN** for 2x upscaling (1080p to 4K), a neural network that superseded FSRCNNX
@@ -155,7 +159,7 @@ These shaders are not in auto-profiles but can be toggled via keybinds.
 | `vo=gpu-next` | libplacebo-based renderer | Better color management than the legacy `gpu` VO (default since mpv 0.41) |
 | `gpu-api=d3d11` | Direct3D 11 | Native Windows backend. Best hardware-decode interop and HDR swapchain hints |
 | `gpu-context=d3d11` | Win32 D3D11 context | Windows rendering context for Direct3D 11 |
-| `hwdec=auto-copy` | Hardware decoding | Auto-select best HW decoder, copy frames to CPU for script compatibility. Resolves to `d3d11va-copy` on an RTX GPU |
+| `hwdec=auto-copy` | Hardware decoding | Auto-select best HW decoder, copy frames to CPU for script compatibility. Resolves to `d3d11va-copy` on the GTX 1660 SUPER |
 | `hwdec-codecs=all` | All codecs | Enable hardware decoding for all codecs |
 | `hwdec-threads=4` | 4 threads | Frame and slice threading in libavcodec's hardware decoder. mpv's default is already 4 |
 | `vd-lavc-threads=0` | Auto | Auto-detect decoder thread count |
@@ -301,7 +305,7 @@ These are active when no GLSL shader handles the scaling step (unusual resolutio
 | `save-position-on-quit=yes` | Enabled | Resume from last position |
 | `save-watch-history=yes` | Enabled | Track watch history |
 | `autocreate-playlist=same` | Same directory | Auto-add files from same directory |
-| `video-sync=audio` | Audio | Audio-driven sync with a clean 5:1 cadence for 24fps on 120Hz |
+| `video-sync=audio` | Audio | Audio-driven sync. The panel runs at 60 Hz, so 24 fps content plays at a 2.5:1 cadence with some judder; interpolation stays off to keep the 24 fps look |
 | `interpolation=no` | Disabled | Anime is intentionally 24fps. Interpolation creates artifacts and loses the aesthetic |
 | `swapchain-depth=4` | 4 | Extra presentation buffers |
 | `hr-seek=absolute` | Absolute | Precise seeking |

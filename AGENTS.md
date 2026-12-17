@@ -1,7 +1,7 @@
 # MPV configuration notes (Windows 11)
 
 ## System
-- Windows 11, NVIDIA RTX GPU
+- Windows 11, NVIDIA GeForce GTX 1660 SUPER
 - MiniLED display with HDR
 - Rendering through Direct3D 11 (`gpu-api=d3d11`, `gpu-context=d3d11`)
 - mpv v0.42.0, libplacebo v7.387.0, FFmpeg 9.0.2
@@ -95,7 +95,7 @@ layout and the same settings wherever the platform does not force a change.
 - `hwdec=auto-copy` is required (not zero-copy) because scripts need CPU-side
   frame access. thumbfast Trickplay and the local thumbnail fallback both read
   CPU-side frames.
-- On the RTX GPU this resolves to `d3d11va-copy`. `nvdec-copy` is the explicit
+- On the GTX 1660 SUPER this resolves to `d3d11va-copy`. `nvdec-copy` is the explicit
   alternative if the D3D11 decoder misbehaves. Both are documented as
   commented options in mpv.conf.
 - `hwdec-codecs=all` enables hardware decoding for all codecs.
