@@ -23,23 +23,21 @@ layout and the same settings wherever the platform does not force a change.
   `%APPDATA%\mpv`. Deploying means running `git -C %APPDATA%\mpv pull origin main`
   after a PR merges. Never edit the live tree without a PR. It must stay
   a clean clone.
-- Two scripts are vendored from their source repos and are verified against
-  them after every sync (with `fc /b` or `git diff --no-index`):
+- Two scripts are vendored from their source repos and must stay byte-identical
+  with them (verify with `fc /b` or `git diff --no-index` after every sync):
   - `scripts/thumbfast.lua`, synced from
-    https://github.com/MrGameVlogger/thumbfast-jellyfin releases. Carries one
-    Windows-only patch and is exempt from byte identity. See "thumbfast.lua
-    diverges from upstream for Windows ffmpeg discovery" below.
+    https://github.com/MrGameVlogger/thumbfast-jellyfin releases (track the
+    version pin in the Scripts section below)
   - `scripts/trickplay-jf-osc.lua`, synced from
-    https://github.com/MrGameVlogger/jf-mpv-osc `main`. Byte-identical.
+    https://github.com/MrGameVlogger/jf-mpv-osc `main`
 - Sync procedure for either: copy the file, verify it is identical to the
   source repo, open a PR here, merge, then run `git -C %APPDATA%\mpv pull`.
   Update the version pin and notes in this file in the same PR.
 - Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`,
-  `script-opts/ytdl_hook.conf`, `script-opts/jellyfin.conf.example` and
-  `scripts/thumbfast.lua` also lives in the macOS repo and must match it byte
-  for byte. A change to any of them belongs in both repos as a matched pair of
-  PRs. Those six are Windows-specific and diverge on purpose, and
-  `scripts/thumbfast.lua` carries the Windows ffmpeg lookup patch.
+  `script-opts/ytdl_hook.conf` and `script-opts/jellyfin.conf.example` also
+  lives in the macOS repo and must match it byte for byte. A change to any of
+  them belongs in both repos as a matched pair of PRs. Those six are
+  Windows-specific and diverge on purpose.
 - All changes go through PRs, even docs.
 
 ## Configuration philosophy
@@ -50,27 +48,22 @@ layout and the same settings wherever the platform does not force a change.
 
 ## Known issues and quirks
 
-### thumbfast.lua diverges from upstream for Windows ffmpeg discovery
-- Upstream `find_ffmpeg()` in
-  https://github.com/MrGameVlogger/thumbfast-jellyfin searches only the macOS
-  Homebrew paths (`/opt/homebrew/bin/ffmpeg`, `/usr/local/bin/ffmpeg`,
-  `/usr/bin/ffmpeg`) and then falls back to `ffmpeg` on PATH.
-- The copy in this repo adds the common Windows install locations, built from
-  environment variables so no username is hardcoded:
-  `%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe`,
-  `%USERPROFILE%\scoop\shims\ffmpeg.exe`,
-  `%ProgramData%\chocolatey\bin\ffmpeg.exe`,
-  `%ProgramFiles%\ffmpeg\bin\ffmpeg.exe`, and `C:\ffmpeg\bin\ffmpeg.exe`.
-  PATH remains the fallback, so nothing regresses if none of them exist.
-- This is the only divergence from upstream, and the block is marked
-  `WIN-DIVERGENCE` in the file so it is easy to find and re-apply. Every sync
-  from upstream must carry it forward.
-- The proper home for the fix is upstream, so the divergence can be dropped.
-  Until that lands, treat `scripts/thumbfast.lua` as exempt from the
-  byte-identity rule above. `backup/thumbfast-upstream.lua` is po5's file and
-  is unaffected.
+### thumbfast finds ffmpeg and curl without PATH
+- `find_binary()` in `scripts/thumbfast.lua` probes the common install
+  locations before falling back to PATH: Homebrew (Apple Silicon and Intel),
+  MacPorts, Nix (NixOS, nix-darwin and the user profile), Snap, NetBSD pkgsrc,
+  `/opt/ffmpeg/bin` and `/usr/bin`; on Windows, winget, Scoop, Chocolatey in
+  both machine and user scope, the ffmpeg build installers, `C:\ffmpeg\bin`
+  and `System32\curl.exe`.
+- On Windows this resolves winget, Scoop and choco installs that never reach
+  PATH in a GUI-launched mpv. `ffmpeg_path` and `curl_path` in
+  `script-opts/thumbfast.conf` cover installs the probe does not know about.
+- This came to this repo as a one-off patch in
+  `fix/windows-accuracy-and-ffmpeg-discovery`, then landed upstream in
+  thumbfast-jellyfin v1.3.0 and the patch was dropped on the next sync. Do not
+  reintroduce a local patch: fix it upstream and sync down.
 - `curl` is not a dependency to install. Windows 10 1803 and later ship
-  `curl.exe` in `C:\Windows\System32`, which is on PATH.
+  `curl.exe` in `C:\Windows\System32`, and the probe finds it there.
 
 ### SponsorBlock needs Python
 - `sponsorblock.lua` calls `python` on Windows and `python3` elsewhere. Install
@@ -275,14 +268,14 @@ parts (Material icon data Apache-2.0, mpv `osc.lua` base terms, see its repo
 - Fork of https://github.com/po5/thumbfast with Jellyfin Trickplay support.
   It fetches server-side thumbnails for Jellyfin streams instead of spawning
   a subprocess, and falls back to the normal thumbfast subprocess otherwise.
-- Requires `curl` (built into Windows 10 1803 and later) and `ffmpeg`, found
-  either at a known install location or on PATH. See "thumbfast.lua diverges
-  from upstream for Windows ffmpeg discovery" above.
+- Requires `curl` and `ffmpeg` for Trickplay. Both are resolved at startup by
+  probing the common install locations per OS, then PATH. `ffmpeg_path` and
+  `curl_path` in `script-opts/thumbfast.conf` override the probe. See
+  "thumbfast finds ffmpeg and curl without PATH" above.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
-- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.2.1),
-  based on its `thumbfast-jellyfin.lua`. Not byte-identical: it carries the
-  Windows ffmpeg lookup patch described above.
+- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.0),
+  kept byte-identical with its `thumbfast-jellyfin.lua`.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua

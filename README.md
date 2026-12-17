@@ -61,9 +61,8 @@ Only what the platform forces, or what Windows 11 does better. Everything else i
 | `yt-dlp` path | Hardcoded `ytdl_path=/opt/homebrew/bin/yt-dlp` | Left unset | Unset, mpv searches PATH. `winget install yt-dlp.yt-dlp` puts it there |
 | Cookie auth | `cookies-from-browser=safari` | `cookies-from-browser=edge` | Different default browser. Both are commented out |
 | Screenshot path | `~/Pictures/mpv` | `~/Pictures/mpv` | Identical. mpv expands `~/` to your user profile on both platforms. See the OneDrive note in [Installation](#installation) |
-| `thumbfast.lua` ffmpeg lookup | Homebrew paths only | Homebrew paths plus Windows install locations | Upstream `find_ffmpeg()` searches only `/opt/homebrew`, `/usr/local` and `/usr`, then falls back to PATH. The Windows copy adds winget, scoop, choco and `C:\ffmpeg\` candidates built from environment variables. The only file in this repo that diverges from its upstream source. Documented in `AGENTS.md` |
 
-Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`, `script-opts/ytdl_hook.conf`, `script-opts/jellyfin.conf.example` and `scripts/thumbfast.lua` is byte-identical to the macOS repo. `thumbfast.lua` carries one Windows-only patch to ffmpeg discovery, documented in `AGENTS.md`.
+Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`, `script-opts/ytdl_hook.conf` and `script-opts/jellyfin.conf.example` is byte-identical to the macOS repo.
 
 ## Features
 
@@ -356,7 +355,7 @@ Open PowerShell and run the installs first.
 winget install --id=mpv.mpv --source=winget
 winget install shinchiro.mpv
 
-# ffmpeg, for thumbfast Trickplay tile conversion. Must be on PATH
+# ffmpeg, for thumbfast Trickplay tile conversion
 winget install --id=Gyan.FFmpeg -e
 
 # yt-dlp, for URL playback. Unset ytdl_path finds it on PATH
@@ -370,6 +369,8 @@ winget install --id=Python.Python.3.13 -e
 ```
 
 The Python winget ID carries a version number, so it retires when 3.13 does. If that ID is gone, find the current one with `winget search Python.Python`. Installing Python from python.org works the same way.
+
+`ffmpeg` and `curl` do not have to be on PATH. thumbfast probes the common install locations first, so a winget, Scoop or Chocolatey install is found even when mpv is launched from a GUI. `curl.exe` ships with Windows in `C:\Windows\System32`. For anything else, set `ffmpeg_path` or `curl_path` in `script-opts/thumbfast.conf`.
 
 Then put this repo where mpv reads its config. The standard location is `%APPDATA%\mpv\`, which is `C:\Users\<you>\AppData\Roaming\mpv\`. If you run a portable build, use `portable_config\` next to `mpv.exe` instead.
 
