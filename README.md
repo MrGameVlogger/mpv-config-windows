@@ -332,7 +332,7 @@ These are active when no GLSL shader handles the scaling step (unusual resolutio
 | `scripts/` | Lua scripts: OSC, thumbnails, SponsorBlock, track selection |
 | `shaders/` | GLSL shaders: upscaling, chroma, anti-ringing, sharpening |
 | `script-opts/` | Script configuration: per-script settings |
-| `fonts/` | Custom fonts: Fluent System Icons for OSC |
+| `fonts/` | Custom fonts: Gandhi Sans for subtitles, Fluent System Icons for OSC |
 
 ## Keybindings
 
@@ -391,9 +391,16 @@ Two things to check after cloning.
 
 ## Fonts
 
-The subtitle font is Gandhi Sans. It is not a Windows system font. Either install the family so Windows registers it, or drop the `.ttf` files into `fonts\` in the mpv config directory. mpv reads `fonts\` for subtitle and OSC fonts.
+Both fonts the config needs ship in `fonts\`, so nothing has to be installed system-wide.
 
-This repo ships `fonts\fluent-system-icons.ttf`, the icon font the OSC needs. Gandhi Sans is not redistributed here, so mpv falls back to its default font until you add it.
+| Files | Family | Used for | License |
+|-------|--------|----------|---------|
+| `GandhiSans-Regular.otf`, `-Bold.otf`, `-Italic.otf`, `-BoldItalic.otf` | Gandhi Sans | Subtitles. `sub-font="Gandhi Sans"` with `sub-bold=yes` | [LICENSE-GandhiSans.txt](LICENSE-GandhiSans.txt) |
+| `fluent-system-icons.ttf` | fluent-system-icons | Icons in the OSC | MIT, (c) 2020 Microsoft |
+
+mpv reads `fonts\` and loads every file there into memory before rendering. libass then prefers that copy over an installed one, so the repo copy is what renders even when Gandhi Sans is also installed on the machine.
+
+There is one gotcha. mpv attempts to load every file in `fonts\` and logs an error for each non-font, so keep non-font files out of that directory. That is why `LICENSE-GandhiSans.txt` sits at the repo root rather than beside the fonts.
 
 ## Tuning target-peak
 
@@ -426,4 +433,4 @@ Set it too low and HDR highlights look dimmer than they should. The low error is
 
 ## License
 
-Configuration files are MIT licensed (see [LICENSE](LICENSE)). Bundled scripts and shaders are subject to their respective licenses (MPL-2.0, GPL-3.0, MIT, Apache-2.0, see individual files).
+Configuration files are MIT licensed (see [LICENSE](LICENSE)). Bundled scripts and shaders carry their own licenses (MPL-2.0, GPL-3.0, MIT, Apache-2.0, see individual files). The Gandhi Sans subtitle font is not MIT. Its terms allow redistribution but forbid modifying or selling the fonts. See [LICENSE-GandhiSans.txt](LICENSE-GandhiSans.txt).
