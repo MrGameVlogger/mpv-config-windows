@@ -1,6 +1,7 @@
 # MPV configuration notes (Windows 11)
 
 ## System
+
 - Windows 11, NVIDIA GeForce GTX 1660 SUPER
 - MiniLED display with HDR
 - Rendering through Direct3D 11 (`gpu-api=d3d11`, `gpu-context=d3d11`)
@@ -13,12 +14,14 @@ https://github.com/MrGameVlogger/mpv-config (macOS). The two hold the same file
 layout and the same settings wherever the platform does not force a change.
 
 ## Backup
+
 - Public GitHub repository: https://github.com/MrGameVlogger/mpv-config-windows
 - Excludes (see .gitignore): `.DS_Store`, `Thumbs.db`, `desktop.ini`, `mpv.log`,
   `watch_later/`, `watch_history.jsonl`, `script-opts/jellyfin.conf`,
   `sponsorblock.txt`, `sponsorblock.db`
 
 ## Releases and vendored-script sync
+
 - This repo has no release cycle: the live artifact is the git clone at
   `%APPDATA%\mpv`. Deploying means running `git -C %APPDATA%\mpv pull origin main`
   after a PR merges. Never edit the live tree without a PR. It must stay
@@ -41,6 +44,7 @@ layout and the same settings wherever the platform does not force a change.
 - All changes go through PRs, even docs.
 
 ## Configuration philosophy
+
 - Do NOT remove or change settings without asking, even if they appear unused.
 - Keep config clean but don't sacrifice functionality for minimalism.
 - When making changes, explain what and why before editing.
@@ -49,6 +53,7 @@ layout and the same settings wherever the platform does not force a change.
 ## Known issues and quirks
 
 ### thumbfast finds ffmpeg and curl without PATH
+
 - `find_binary()` in `scripts/thumbfast.lua` probes the common install
   locations before falling back to PATH: Homebrew (Apple Silicon and Intel),
   MacPorts, Nix (NixOS, nix-darwin and the user profile), Snap, NetBSD pkgsrc,
@@ -66,6 +71,7 @@ layout and the same settings wherever the platform does not force a change.
   `curl.exe` in `C:\Windows\System32`, and the probe finds it there.
 
 ### SponsorBlock needs Python
+
 - `sponsorblock.lua` calls `python` on Windows and `python3` elsewhere. Install
   Python 3 and confirm `python --version` resolves in a fresh terminal. A
   GUI-launched mpv inherits the user PATH, so no extra config is needed.
@@ -73,6 +79,7 @@ layout and the same settings wherever the platform does not force a change.
   `~~/scripts/sponsorblock_shared/`. Both are gitignored.
 
 ### Gandhi Sans ships in fonts/
+
 - `sub-font="Gandhi Sans"` resolves from `fonts/GandhiSans-*.otf` in this repo.
   Nothing needs installing system-wide. mpv loads every file in `fonts/` into
   memory and libass prefers that copy over an installed one, so the repo copy
@@ -86,6 +93,7 @@ layout and the same settings wherever the platform does not force a change.
   `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### HDR needs Windows HDR enabled
+
 - The `[HDR]` profile sets `target-colorspace-hint=yes`, which hands HDR metadata
   to the Windows compositor on the `d3d11` and `winvk` contexts. Windows HDR
   being off means mpv tone-maps HDR to SDR instead of passing it through.
@@ -94,11 +102,13 @@ layout and the same settings wherever the platform does not force a change.
   explicit nit value once it is. See "Tuning target-peak" in the README.
 
 ### OneDrive may redirect Pictures
+
 - `screenshot-dir="~/Pictures/mpv"` resolves under OneDrive if OneDrive manages
   the Pictures folder. mpv creates the folder on the first screenshot either
   way.
 
 ### Hardware decoding
+
 - `hwdec=auto-copy` is required (not zero-copy) because scripts need CPU-side
   frame access. thumbfast Trickplay and the local thumbnail fallback both read
   CPU-side frames.
@@ -109,6 +119,7 @@ layout and the same settings wherever the platform does not force a change.
 - `hwdec-threads=4` is mpv's own default, stated explicitly.
 
 ### Direct3D 11 over Vulkan
+
 - The macOS config needs Vulkan through MoltenVK because macOS has no other
   path. Windows has native Direct3D 11, which gives better hardware-decode
   interop and full HDR swapchain hints.
@@ -121,22 +132,26 @@ layout and the same settings wherever the platform does not force a change.
 ## mpv.conf structure
 
 ### Audio
+
 - `ao=wasapi` is the Windows audio output (Windows Audio Session API).
 - `volume-max=200` allows volume above 100%.
 - `audio-exclusive=yes` and `wasapi-exclusive-buffer` are commented out.
   Exclusive WASAPI is bit-perfect but locks the device away from every other app.
 
 ### Video output
+
 - `vo=gpu-next` is the libplacebo-based renderer (default in mpv 0.41)
 - `gpu-api=d3d11` selects the Direct3D 11 backend
 - `gpu-context=d3d11` selects the Win32 D3D11 context
 - `profile=high-quality` sets ewa_lanczossharp scaling, sigmoid upscaling, and more
 
 ### Deband
+
 - `deband=no` is the default. The `n` key toggles deband at runtime.
 - `deband-iterations=4`, `deband-range=24`, `deband-grain=16` are configured for when the toggle is active. Do NOT remove these.
 
 ### Cache
+
 - `demuxer-max-bytes=8192M` is intentionally high for Jellyfin streaming over the network.
 - `demuxer-max-back-bytes=2048M` allows a large rewinding buffer.
 - `demuxer-readahead-secs=90` buffers 90 seconds ahead for streaming.
@@ -144,6 +159,7 @@ layout and the same settings wherever the platform does not force a change.
 - `cache-pause=yes` pauses playback when the buffer is empty (prevents playback issues during streaming).
 
 ### Playback
+
 - `video-sync=audio` is audio-driven sync.
 - `interpolation=no` is disabled. Anime is intentionally 24fps, interpolation creates artifacts and loses the aesthetic.
 - `hr-seek=absolute` gives precise seeking.
@@ -155,6 +171,7 @@ layout and the same settings wherever the platform does not force a change.
 - `reset-on-next-file=audio-delay,mute,pause,speed,sub-delay` resets those between files.
 
 ### Screenshots
+
 - `screenshot-format=png` saves PNG for lossless screenshots.
 - `screenshot-dir="~/Pictures/mpv"` is the save location. mpv expands `~/` to your user profile and creates the folder on first use.
 - `screenshot-template="%F-%p-%n"` is the filename format.
@@ -162,9 +179,11 @@ layout and the same settings wherever the platform does not force a change.
 - `screenshot-tag-colorspace=yes` tags colorspace in screenshots.
 
 ### Logging
+
 - `log-file=~~/mpv.log` is the log file location (overwritten each session). It resolves to `%APPDATA%\mpv\mpv.log`.
 
 ### Window
+
 - `fullscreen=yes` starts in fullscreen.
 - `osc=no` disables the built-in OSC because trickplay-jf-osc.lua replaces it.
 - `border=no` gives a borderless window.
@@ -176,6 +195,7 @@ layout and the same settings wherever the platform does not force a change.
 - `force-window=immediate` opens the window immediately on launch.
 
 ### Subtitles
+
 - `blend-subtitles=yes` composites subtitles on the CPU (`=video` would move it to the GPU).
 - `sub-gauss=1.0` blurs subtitles slightly for readability.
 - `sub-ass-override=no` keeps ASS subtitle styling intact.
@@ -193,11 +213,13 @@ layout and the same settings wherever the platform does not force a change.
   one. That is why `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### Languages
+
 - Subtitle priority: enm (Middle English), eng, en (honorifics before English).
 - Audio priority: ja, jp, jpn (Japanese first).
 - Dub config is commented out. Switch manually when needed.
 
 ### yt-dlp
+
 - Format preference: HEVC 4K, then VP9 4K, then AV1 1080p, then best.
 - Uses aria2c as external downloader.
 - `ytdl_path` in `script-opts/ytdl_hook.conf` is left unset so mpv finds
@@ -207,6 +229,7 @@ layout and the same settings wherever the platform does not force a change.
 ### Profiles (conditional auto-profiles)
 
 #### [HDR]
+
 - Triggers when content has PQ or HLG gamma (HDR content).
 - Uses bt.2446a tone mapping (fallback if display can't handle HDR natively).
 - `target-peak=auto` reads the panel's real peak from the Windows compositor.
@@ -214,16 +237,19 @@ layout and the same settings wherever the platform does not force a change.
 - `target-colorspace-hint=yes` signals HDR passthrough to the Windows compositor.
 
 #### [4K]
+
 - Triggers when height >= 2160.
 - Applies CfL_Prediction and SSimSuperRes shaders.
 - Does NOT use ravu-zoom (native resolution doesn't need upscaling).
 
 #### [1080p-1440p]
+
 - Triggers when height >= 1080 and < 2160.
 - Applies the full shader chain: ravu-zoom, CfL_Prediction, and SSimSuperRes.
 - This is the most common profile for anime BDRips.
 
 #### [Sub-1080p]
+
 - Triggers when height < 1080.
 - Uses the same full shader chain as 1080p-1440p.
 - ravu-zoom handles the larger upscale factor.
@@ -244,6 +270,7 @@ or renting them. See `LICENSE-GandhiSans.txt`, generated from the license
 record embedded in the font files themselves.
 
 ### trickplay-jf-osc.lua
+
 - Jellyfin-styled OSC with built-in Trickplay support.
 - Maintained at https://github.com/MrGameVlogger/jf-mpv-osc (originally from
   https://github.com/iwalton3/jf-mpv-osc). Vendored here byte-identical.
@@ -258,6 +285,7 @@ record embedded in the font files themselves.
   the subtitle style rows edit mpv's sub-scale, sub-pos and sub-color.
 
 ### modernx.lua (v0.4.7) (disabled)
+
 - On-screen controller replacement by zydezu.
 - Repo: https://github.com/zydezu/ModernX
 - Parked at `backup/modernx.lua.disabled` (out of `scripts/`, because mpv attempts to load every file there).
@@ -265,6 +293,7 @@ record embedded in the font files themselves.
 - Re-enable by moving it back to `scripts/modernx.lua` and disabling trickplay-jf-osc.lua.
 
 ### jellyfin.lua (disabled)
+
 - Jellyfin playback integration by EmperorPenguin18.
 - Repo: https://github.com/EmperorPenguin18/mpv-jellyfin
 - Parked at `backup/jellyfin.lua.disabled` (out of `scripts/`). Jellyfin MPV Play handles
@@ -275,6 +304,7 @@ record embedded in the font files themselves.
   Windows-aware.
 
 ### sponsorblock.lua
+
 - SponsorBlock segment skipping, zydezu's fork for modernx integration.
 - Repo: https://github.com/zydezu/mpvconfig/blob/main/scripts/sponsorblock.lua
 - Companion files: sponsorblock_shared/main.lua, sponsorblock_shared/sponsorblock.py
@@ -282,6 +312,7 @@ record embedded in the font files themselves.
 - Calls `python` on Windows. Needs Python 3 on PATH.
 
 ### thumbfast.lua
+
 - Video thumbnail generation on seekbar hover.
 - Fork of https://github.com/po5/thumbfast with Jellyfin Trickplay support.
   It fetches server-side thumbnails for Jellyfin streams instead of spawning
@@ -297,32 +328,38 @@ record embedded in the font files themselves.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua
+
 - Track selection helper. Selects non-dub audio and subtitle tracks automatically.
 - Repo: https://github.com/po5/trackselect
 - Config: script-opts/trackselect.conf
 
 ### autocrop.lua (disabled)
+
 - Stock mpv script for automatic black bar detection and cropping.
 - Currently parked at `backup/autocrop.lua.disabled` (out of `scripts/`).
 - Disabled because it caused pixel format toggling between p010 and yuv420p10 with hwdec=auto-copy.
 - If re-enabled, it may cause constant GPU pipeline switching with 10-bit content.
 
 ## Shaders
+
 All shaders are in the `shaders/` directory and applied via conditional profiles.
 
 ### ravu-zoom-ar-r3.hook
+
 - High-quality upscaling shader from the RAVU family.
 - Handles both luma and chroma upscaling.
 - Applied for content below native display resolution.
 - Source: https://github.com/bjin/mpv-prescalers (file: ravu-zoom-ar-r3.hook in repo root)
 
 ### CfL_Prediction.glsl
+
 - Chroma from luma prediction by João Chrisóstomo.
 - Reconstructs chroma signal from luma information for better chroma upsampling.
 - Applied to all content.
 - Source: https://github.com/Artoriuz/glsl-chroma-from-luma-prediction
 
 ### SSimSuperRes.glsl
+
 - Super-resolution shader by Shiandow.
 - Sharpens detail based on structural similarity (SSIM).
 - 4 render passes (2 downscale, variance, and a 3x3 final).
@@ -330,6 +367,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 - Source: Originally from igv/SSimSuperRes (repo no longer available on GitHub). Commonly distributed through mpv community shader collections.
 
 ### Other available shaders (not in auto-profiles, toggled via keybinds)
+
 - ArtCNN_C4F16.glsl. Neural network upscaling by João Chrisóstomo and Kacper Michajłow. Source: https://github.com/Artoriuz/ArtCNN
 - SSimDownscaler.glsl. High-quality downscaling by Shiandow. Source: Originally from igv/SSimDownscaler (repo no longer available). Commonly distributed through mpv community.
 - adaptive-sharpen.glsl. Adaptive sharpening filter by bacondither. Source: https://github.com/bacondither/Adaptive-sharpen
@@ -337,6 +375,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 ## Troubleshooting
 
 ### Frame drops
+
 1. Check `DS:` or `Dropped:` in the status line.
 2. Verify `video-sync=audio` is active.
 3. Check GPU usage in Task Manager or `nvidia-smi`. If it is low, the bottleneck is elsewhere (decode, disk, or network).
@@ -344,22 +383,27 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 5. If drops happen only in windowed playback, try `hwdec=d3d11va-copy` instead of `auto-copy`.
 
 ### No seekbar thumbnails
+
 1. Confirm `ffmpeg` resolves in a fresh terminal. `where.exe ffmpeg`.
 2. Confirm `curl.exe` resolves. It ships with Windows, so a failure means PATH is broken.
 3. Check `script-opts/thumbfast.conf` for `tls_verify` if the Jellyfin server uses a self-signed certificate.
 
 ### SponsorBlock does nothing
+
 1. Confirm `python --version` resolves in a fresh terminal.
 2. Check the log for `sponsorblock` errors.
 
 ### Subtitles use the wrong font
+
 1. `fonts\GandhiSans-*.otf` are missing, so mpv falls back to its default font. They ship in this repo, so a fresh clone has them.
 
 ### Log locations
+
 - mpv log: `%APPDATA%\mpv\mpv.log` (overwritten each session)
 - Jellyfin logs: `%LOCALAPPDATA%\jellyfin-mpv-play\` (or the folder shown in Jellyfin MPV Play)
 
 ### Key commands for debugging
+
 - `i` shows the stats overlay once, `I` toggles it. Shows dropped frames, sync, codec info, and the `Display:` line with output luminance in cd/m²
 - `?` shows the Active Key Bindings page (stats page 4)
 - `n` toggles deband
@@ -371,15 +415,18 @@ for the key. Every key above comes from mpv's compiled-in default `input.conf`,
 not from the copy in this repo, which only adds the four custom bindings.
 
 ### Custom keybinds (input.conf)
+
 - `Ctrl+g` cycles the RAVU stack, the ArtCNN stack, and off
 - `Ctrl+h` toggles SSimDownscaler on and off
 - `n` toggles deband (changed from `b` to avoid a ModernX conflict)
 - `k` toggles sub-ass-override (force or no)
 
 ## Version history
+
 - 2026-12-16: initial Windows 11 port of the macOS config at mpv 0.42.0. Direct3D 11 replaces MoltenVK Vulkan, WASAPI replaces CoreAudio, target-peak left at auto to read the unmeasured MiniLED panel's peak from the compositor.
 
 ## Credits and inspiration
+
 - https://github.com/MrGameVlogger/mpv-config, the macOS configuration this port follows
 - classicjazz/mpv-config, a macOS mpv configuration guide with shader recommendations
 - SoM-MPV-Config, an anime-focused mpv config with colorspace profiles and SDH filtering
