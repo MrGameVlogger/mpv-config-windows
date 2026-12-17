@@ -55,14 +55,15 @@ Only what the platform forces, or what Windows 11 does better. Everything else i
 | GPU API | `gpu-api=vulkan`, `gpu-context=macvk` | `gpu-api=d3d11`, `gpu-context=d3d11` | MoltenVK is the only Vulkan path on macOS. Windows has native Direct3D 11, which gives better hardware-decode interop and full HDR swapchain hints. A commented `winvk` block in `mpv.conf` switches back to Vulkan |
 | Vulkan async | `vulkan-async-transfer=yes`, `vulkan-async-compute=yes` | Commented out | Those two options only apply to a Vulkan context. They ship commented in the Vulkan block |
 | Audio | `ao=coreaudio` | `ao=wasapi` | CoreAudio is macOS only. WASAPI is the Windows audio output, and supports exclusive mode |
-| HDR peak | `target-peak=1600` | `target-peak=1000` | 1600 nits is the M2 Max XDR panel. 1000 nits is the working value for a MiniLED panel. See [Tuning target-peak](#tuning-target-peak) |
+| HDR peak | `target-peak=1600` | `target-peak=auto` | 1600 nits is the measured peak of the M2 Max XDR panel. The MiniLED panel has not been measured, so `auto` reads the peak the Windows compositor reports. See [Tuning target-peak](#tuning-target-peak) |
 | Fullscreen animation | `macos-fs-animation-duration=0` | Removed | macOS only option. Windows 11 has no equivalent to disable |
 | Fonts | Gandhi Sans assumed installed | Gandhi Sans must be installed or dropped in `fonts\` | Same font, but the macOS config relied on it being present. See [Fonts](#fonts) |
 | `yt-dlp` path | Hardcoded `ytdl_path=/opt/homebrew/bin/yt-dlp` | Left unset | Unset, mpv searches PATH. `winget install yt-dlp.yt-dlp` puts it there |
 | Cookie auth | `cookies-from-browser=safari` | `cookies-from-browser=edge` | Different default browser. Both are commented out |
 | Screenshot path | `~/Pictures/mpv` | `~/Pictures/mpv` | Identical. mpv expands `~/` to your user profile on both platforms. See the OneDrive note in [Installation](#installation) |
+| `thumbfast.lua` ffmpeg lookup | Homebrew paths only | Homebrew paths plus Windows install locations | Upstream `find_ffmpeg()` searches only `/opt/homebrew`, `/usr/local` and `/usr`, then falls back to PATH. The Windows copy adds winget, scoop, choco and `C:\ffmpeg\` candidates built from environment variables. The only file in this repo that diverges from its upstream source. Documented in `AGENTS.md` |
 
-Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`, `script-opts/ytdl_hook.conf` and `script-opts/jellyfin.conf.example` is byte-identical to the macOS repo.
+Every file except `mpv.conf`, `README.md`, `AGENTS.md`, `.gitignore`, `script-opts/ytdl_hook.conf`, `script-opts/jellyfin.conf.example` and `scripts/thumbfast.lua` is byte-identical to the macOS repo. `thumbfast.lua` carries one Windows-only patch to ffmpeg discovery, documented in `AGENTS.md`.
 
 ## Features
 
@@ -118,7 +119,7 @@ These shaders are applied automatically based on content resolution via conditio
 | 4K | height >= 2160 | CfL + SSimSuperRes | No upscaling needed, just chroma improvement and anti-ringing |
 | 1080p-1440p | 1080 <= height < 2160 | RAVU + CfL + SSimSuperRes | Full upscaling pipeline for most anime BDRips |
 | Sub-1080p | height < 1080 | RAVU + CfL + SSimSuperRes | Same pipeline, RAVU handles larger upscale factor |
-| HDR | PQ/HLG gamma | None | bt.2446a tone mapping (fallback), target-peak=1000 (MiniLED panel), HDR passthrough |
+| HDR | PQ/HLG gamma | None | bt.2446a tone mapping (fallback), target-peak=auto (display-reported peak), HDR passthrough |
 
 ### Keybind stacks (toggle manually)
 
@@ -205,7 +206,7 @@ Applied automatically based on content type.
 | SD PAL | bt.601-625 primaries | target-prim=bt.601-625, target-trc=bt.1886 |
 | HD BT.709 | bt.709 primaries | target-prim=bt.709, target-trc=bt.1886 |
 | SDR UHD BT.2020 | bt.2020 primaries, SDR | target-prim=bt.709, gamut-mapping-mode=absolute |
-| HDR | PQ/HLG gamma | bt.2446a tone mapping, target-peak=1000, HDR passthrough |
+| HDR | PQ/HLG gamma | bt.2446a tone mapping, target-peak=auto, HDR passthrough |
 
 ### Other auto-profiles
 
@@ -395,12 +396,20 @@ This repo ships `fonts\fluent-system-icons.ttf`, the icon font the OSC needs. Ga
 
 ## Tuning target-peak
 
-`target-peak` in the HDR profile caps HDR highlights at the level the panel can actually reach. The shipped value is 1000 nits, which matches most MiniLED panels. Two ways to find the number for yours.
+`target-peak` in the HDR profile caps HDR highlights at the level the panel can actually reach. Source brighter than that gets tone-mapped down. Source dimmer passes through untouched.
+
+The shipped value is `auto`, which is mpv's own default. mpv then uses the peak the display reports, and on Windows 11 that number reaches it through `target-colorspace-hint=yes` and the `d3d11` swapchain. That is the right setting while the panel is unmeasured, and it tracks the panel across driver and Windows updates.
+
+Pin an explicit number once you have measured the panel. Two ways to get one.
 
 - Windows 11's HDR Calibration app (Settings, then System, then Display, then HDR, then Display calibration) reports the panel's measured peak
 - Open mpv's stats page with `I` during HDR playback and read the `Display:` line, which reports the output display's max luminance in cd/m²
 
-Set it too low and HDR highlights look dimmer than they should. Set it too high and the panel clips highlights that exceed its real peak. The low error is the safer one.
+Then set `target-peak=<nits>` in the `[HDR]` profile and drop `auto`.
+
+One failure mode to know about. If the display reports no peak at all, `auto` falls back to a value derived from the transfer function rather than from the panel, which can let highlights through that the panel then clips. The `Display:` line in the stats page tells you which case you are in. A plausible nit figure for your panel means `auto` is reading the display.
+
+Set it too low and HDR highlights look dimmer than they should. The low error is the safer one.
 
 ## Related projects
 
