@@ -72,11 +72,18 @@ layout and the same settings wherever the platform does not force a change.
 - The script writes `sponsorblock.txt` and `sponsorblock.db` into
   `~~/scripts/sponsorblock_shared/`. Both are gitignored.
 
-### Gandhi Sans is not a Windows system font
-- `sub-font="Gandhi Sans"` falls back to mpv's default font until the family is
-  installed or its `.ttf` files are dropped into `fonts\`. Not redistributed
-  here.
-- `fonts/fluent-system-icons.ttf` is shipped and is the OSC icon font. Keep it.
+### Gandhi Sans ships in fonts/
+- `sub-font="Gandhi Sans"` resolves from `fonts/GandhiSans-*.otf` in this repo.
+  Nothing needs installing system-wide. mpv loads every file in `fonts/` into
+  memory and libass prefers that copy over an installed one, so the repo copy
+  renders even when the family is also installed.
+- `sub-bold=yes` needs `GandhiSans-Bold.otf`. Keep all four styles (Regular,
+  Bold, Italic, Bold Italic). All four are byte-identical to the originals,
+  unmodified, which is what the license requires.
+- `fonts/fluent-system-icons.ttf` is the OSC icon font. Keep it.
+- Keep non-font files out of `fonts/`. mpv attempts to load every file there
+  and logs "Error opening memory font" for each one. That is why
+  `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### HDR needs Windows HDR enabled
 - The `[HDR]` profile sets `target-colorspace-hint=yes`, which hands HDR metadata
@@ -179,6 +186,11 @@ layout and the same settings wherever the platform does not force a change.
   - `sub-font="Gandhi Sans"`, `sub-font-size=50`, `sub-color="#FFFFFF"`
   - `sub-margin-y=40`, `sub-border-size=2.4`, `sub-border-color="#FF000000"`
   - `sub-shadow-color="#A0000000"`, `sub-shadow-offset=0.75`, `sub-bold=yes`
+- Gandhi Sans ships in `fonts/GandhiSans-*.otf`, so the subtitle font works
+  without being installed system-wide. `sub-bold=yes` needs
+  `GandhiSans-Bold.otf`, so keep all four styles. Keep non-font files out of
+  `fonts/`: mpv attempts to load every file there and logs an error for each
+  one. That is why `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### Languages
 - Subtitle priority: enm (Middle English), eng, en (honorifics before English).
@@ -218,12 +230,18 @@ layout and the same settings wherever the platform does not force a change.
 
 ## Scripts
 
-Vendored scripts keep their upstream licenses; the repo's MIT `LICENSE` covers
-the configuration itself, not the files in `scripts/`. Known terms:
+Vendored scripts and fonts keep their upstream licenses; the repo's MIT
+`LICENSE` covers the configuration itself, not the files in `scripts/` or
+`fonts/`. Known terms:
 `trickplay-jf-osc.lua` is GPL-3.0-or-later for the jellyfin-mpv-shim-derived
 parts (Material icon data Apache-2.0, mpv `osc.lua` base terms, see its repo
-`LICENSE.md`); `thumbfast.lua` and `backup/thumbfast-upstream.lua` are MPL-2.0
-(in-file headers).
+`LICENSE.md`); `thumbfast.lua` and
+`backup/thumbfast-upstream.lua` are MPL-2.0 (in-file headers);
+`fonts/fluent-system-icons.ttf` is MIT (c) 2020 Microsoft Corporation;
+`fonts/GandhiSans-*.otf` carries Librerias Gandhi S.A. de C.V.'s own terms,
+which permit redistribution but forbid modifying the fonts and forbid selling
+or renting them. See `LICENSE-GandhiSans.txt`, generated from the license
+record embedded in the font files themselves.
 
 ### trickplay-jf-osc.lua
 - Jellyfin-styled OSC with built-in Trickplay support.
@@ -335,7 +353,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 2. Check the log for `sponsorblock` errors.
 
 ### Subtitles use the wrong font
-1. Gandhi Sans is not installed and not in `fonts\`. mpv falls back to its default font.
+1. `fonts\GandhiSans-*.otf` are missing, so mpv falls back to its default font. They ship in this repo, so a fresh clone has them.
 
 ### Log locations
 - mpv log: `%APPDATA%\mpv\mpv.log` (overwritten each session)
