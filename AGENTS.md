@@ -323,12 +323,12 @@ record embedded in the font files themselves.
   "thumbfast finds ffmpeg and curl without PATH" above.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
-- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.1),
-  kept byte-identical with its `thumbfast-jellyfin.lua`. v1.3.1 fixes
+- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.2),
+  kept byte-identical with its `thumbfast-jellyfin.lua`. v1.3.1 fixed
   Trickplay on Windows: mpv's `stdin_data` never reaches the child process,
   so the old curl stdin config (`-K -`) sent no auth header and every Jellyfin
   API request returned 401. The header now rides a temp config file with
-  `-K`.
+  `-K`. v1.3.2 only drops the dead `stdin_data` plumbing from the script.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua
