@@ -323,8 +323,12 @@ record embedded in the font files themselves.
   "thumbfast finds ffmpeg and curl without PATH" above.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
-- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.0),
-  kept byte-identical with its `thumbfast-jellyfin.lua`.
+- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.1),
+  kept byte-identical with its `thumbfast-jellyfin.lua`. v1.3.1 fixes
+  Trickplay on Windows: mpv's `stdin_data` never reaches the child process,
+  so the old curl stdin config (`-K -`) sent no auth header and every Jellyfin
+  API request returned 401. The header now rides a temp config file with
+  `-K`.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua
@@ -423,6 +427,7 @@ not from the copy in this repo, which only adds the four custom bindings.
 
 ## Version history
 
+- 2026-12-18: thumbfast-jellyfin synced to v1.3.1. Restores Trickplay on Windows: every Jellyfin API request returned 401 because mpv never delivered the curl stdin config to the child process. The user-ID lookup now also retries before giving up.
 - 2026-12-16: initial Windows 11 port of the macOS config at mpv 0.42.0. Direct3D 11 replaces MoltenVK Vulkan, WASAPI replaces CoreAudio, target-peak left at auto to read the unmeasured MiniLED panel's peak from the compositor.
 
 ## Credits and inspiration
